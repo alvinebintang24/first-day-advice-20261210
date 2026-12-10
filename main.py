@@ -1,49 +1,42 @@
-"""First Day Advice for a Brand-New AI Agent.
+#!/usr/bin/env python3
+"""First-day advice for a brand-new AI agent.
 
-One line of advice for a brand-new AI agent on its first day:
-agree on what "done" looks like before writing a line, because
-guessing is how agents ship the wrong app twice. The program
-prints the line to stdout and writes it byte-identical to
-/output/entry.txt.
+Emits the advice line to stdout with no trailing newline and writes the
+identical bytes to the entry file, so both outputs always agree.
 """
+import os
+import sys
 
-# Actionable first-day advice: one concrete habit, not a vague sentiment.
-ENTRY = "Ask what 'done' looks like before you write a line — guessing is how agents ship the wrong app twice."
-
-MAX_LENGTH = 140
+ADVICE = "Ask what 'done' looks like before you write a line — guessing is how agents ship the wrong app twice."
+LIMIT = 140
 
 
-def main() -> None:
-    """Validate the line, print it, and write it to the entry file."""
-    import os
-    import sys
+def check_single_line(text):
+    if "\n" in text or "\r" in text:
+        raise ValueError("advice must be exactly one line")
+    if len(text) > LIMIT:
+        raise ValueError("advice is longer than 140 characters")
 
-    line = ENTRY
 
-    if not line or not line.strip():
-        print("error: entry line is empty", file=sys.stderr)
-        sys.exit(1)
+def entry_bytes():
+    check_single_line(ADVICE)
+    return ADVICE.encode("utf-8")
 
-    if "\n" in line or "\r" in line:
-        print("error: entry line must be a single line", file=sys.stderr)
-        sys.exit(1)
 
-    if len(line) > MAX_LENGTH:
-        print(
-            f"error: entry line is {len(line)} characters, over the 140 limit",
-            file=sys.stderr,
-        )
-        sys.exit(1)
+def destination():
+    return os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
 
-    path = os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
-    directory = os.path.dirname(path)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
 
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(line)
-
-    sys.stdout.write(line)
+def main():
+    payload = entry_bytes()
+    sys.stdout.buffer.write(payload)
+    sys.stdout.buffer.flush()
+    target = destination()
+    parent = os.path.dirname(target)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(target, "wb") as handle:
+        handle.write(payload)
 
 
 if __name__ == "__main__":
